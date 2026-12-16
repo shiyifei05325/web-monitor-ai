@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>网页监控 + AI 摘要推送 · 项目讲解</title>
+  <meta name="description" content="网页监控 + AI 摘要推送：项目讲解与面试答辩手册">
+  <meta name="author" content="web-monitor-ai">
+  <meta name="keywords" content="Python, 网页监控, AI 摘要, SQLite, APScheduler, Streamlit, 项目讲解">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<!-- ==========================================================================
+     P.01 封面
+     ========================================================================== -->
+<section class="page cover no-chrome" id="p01" data-page="01">
+  <div class="grid-bg"></div>
+  <div class="glow"></div>
+  <div class="glow two"></div>
+
+  <div class="cover-inner">
+    <div class="cover-top">
+      <div class="cover-brand">
+        <span class="brand-mark">W</span>
+        <span>WEB MONITOR <span style="opacity:.45">×</span> AI</span>
+      </div>
+      <div class="cover-meta">
+        PROJECT DEEP DIVE<br>
+        PYTHON · 2026.12
+      </div>
+    </div>
+
+    <div class="cover-main">
+      <div>
+        <div class="cover-eyebrow">PROJECT WALKTHROUGH &amp; INTERVIEW GUIDE</div>
+        <h1>网页监控<br><span class="accent">+ AI 摘要推送</span></h1>
+        <div class="cover-sub">项目讲解与面试答辩手册</div>
+        <p class="cover-desc">
+          从多源网页抓取、内容去重，到 AI 摘要与多渠道推送的完整工程实践。
+          一条可运行、可验证、也能讲清楚的信息流。
+        </p>
+        <div class="cover-tags">
+          <span>Python 3.13</span>
+          <span>SQLite</span>
+          <span>APScheduler</span>
+          <span>OpenAI Compatible</span>
+          <span>Streamlit</span>
+        </div>
+      </div>
+
+      <div class="cover-right">
+        <div class="monitor-card">
+          <div class="mc-head">
+            <span>MONITOR PIPELINE</span>
+            <span class="live-dot">运行中</span>
+          </div>
+          <div class="mc-flow">
+            <div class="mc-row">
+              <span class="mc-idx">01</span>
+              <span class="mc-name">FETCH</span>
+              <span class="mc-note">重试 · 编码</span>
+              <span class="mc-state"></span>
+            </div>
+            <div class="mc-row">
+              <span class="mc-idx">02</span>
+              <span class="mc-name">PARSE</span>
+              <span class="mc-note">CSS · 回退</span>
+              <span class="mc-state"></span>
+            </div>
+            <div class="mc-row">
+              <span class="mc-idx">03</span>
+              <span class="mc-name">DEDUP</span>
+              <span class="mc-note">SHA-256</span>
+              <span class="mc-state"></span>
+            </div>
+            <div class="mc-row">
+              <span class="mc-idx">04</span>
+              <span class="mc-name">SUMMARIZE</span>
+              <span class="mc-note">模型 · 降级</span>
+              <span class="mc-state"></span>
+            </div>
+            <div class="mc-row">
+              <span class="mc-idx">05</span>
+              <span class="mc-name">STORE</span>
+              <span class="mc-note">唯一约束</span>
+              <span class="mc-state"></span>
+            </div>
+            <div class="mc-row">
+              <span class="mc-idx">06</span>
+              <span class="mc-name">PUSH</span>
+              <span class="mc-note">4 渠道 · 隔离</span>
+              <span class="mc-state"></span>
+            </div>
+          </div>
+          <div class="mc-foot">
+            从变化到到达，只需要一条链路。<br>
+            <span style="color:#5eead4;">只有真正变化的内容，才会继续往下走。</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-bottom">
+      <div class="cover-metric">
+        <b>231</b>
+        <span>离线测试（含 E2E）</span>
+      </div>
+      <div class="cover-metric">
+        <b>22</b>
+        <span>其中独立 E2E</span>
+      </div>
+      <div class="cover-metric">
+        <b>4</b>
+        <span>推送渠道</span>
+      </div>
+      <div class="cover-metric">
+        <b>6</b>
+        <span>阶段主流水线</span>
+      </div>
+      <div class="cover-stamp">
+        PROJECT GUIDE<br>
+        V1.0 / 2026.12
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.02 目录与一页看懂
+     ========================================================================== -->
+<section class="page" id="p02" data-page="02" data-section="READING MAP / 导读">
+  <div class="shell">
+    <div class="kicker">READING MAP / 导读</div>
+    <h1 class="title">先看全局，再拆细节</h1>
+    <p class="lead">
+      这份手册分四步：<strong>看懂</strong>项目在解决什么，<strong>拆开</strong>每条关键链路，
+      <strong>证明</strong>它如何被验证，最后把它讲成一个有说服力的故事。
+    </p>
+
+    <div class="cols" style="grid-template-columns:1.12fr 0.88fr; margin-top:1mm;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2mm;">CONTENTS / 目录</div>
+        <div class="toc-list">
+          <a class="toc-item" href="#p03">
+            <span class="toc-num">01</span>
+            <span class="toc-title">背景与目标<span class="toc-sub">为什么做，以及“做好”的定义</span></span>
+            <span class="toc-page">03</span>
+          </a>
+          <a class="toc-item" href="#p04">
+            <span class="toc-num">02</span>
+            <span class="toc-title">系统架构<span class="toc-sub">一条主链路、清晰的分层边界</span></span>
+            <span class="toc-page">04</span>
+          </a>
+          <a class="toc-item" href="#p05">
+            <span class="toc-num">03</span>
+            <span class="toc-title">一次抓取的生命周期<span class="toc-sub">六个阶段、四种结局与两个顺序</span></span>
+            <span class="toc-page">05</span>
+          </a>
+          <a class="toc-item" href="#p06">
+            <span class="toc-num">04</span>
+            <span class="toc-title">抓取与解析<span class="toc-sub">把不可控网页变成确定数据</span></span>
+            <span class="toc-page">06</span>
+          </a>
+          <a class="toc-item" href="#p07">
+            <span class="toc-num">05</span>
+            <span class="toc-title">去重与存储<span class="toc-sub">哈希、唯一约束与一次并发 bug 闭环</span></span>
+            <span class="toc-page">07</span>
+          </a>
+          <a class="toc-item" href="#p08">
+            <span class="toc-num">06</span>
+            <span class="toc-title">AI 摘要<span class="toc-sub">模型可用，也要允许模型失败</span></span>
+            <span class="toc-page">08</span>
+          </a>
+          <a class="toc-item" href="#p09">
+            <span class="toc-num">07</span>
+            <span class="toc-title">多渠道推送<span class="toc-sub">每个渠道都是独立的失败域</span></span>
+            <span class="toc-page">09</span>
+          </a>
+          <a class="toc-item" href="#p10">
+            <span class="toc-num">08</span>
+            <span class="toc-title">调度与管理界面<span class="toc-sub">系统自己跑，人随时接管</span></span>
+            <span class="toc-page">10–11</span>
+          </a>
+          <a class="toc-item" href="#p12">
+            <span class="toc-num">09</span>
+            <span class="toc-title">工程质量与验收<span class="toc-sub">231 个测试、真实运行与问题闭环</span></span>
+            <span class="toc-page">12–13</span>
+          </a>
+          <a class="toc-item" href="#p14">
+            <span class="toc-num">10</span>
+            <span class="toc-title">运行与配置<span class="toc-sub">五分钟跑起来，以及常见坑</span></span>
+            <span class="toc-page">14</span>
+          </a>
+          <a class="toc-item" href="#p15">
+            <span class="toc-num">11</span>
+            <span class="toc-title">面试讲解<span class="toc-sub">3 分钟故事、高频追问与下一步</span></span>
+            <span class="toc-page">15–16</span>
+          </a>
+        </div>
+        <div class="tiny" style="margin-top:3mm; line-height:1.6;">
+          阅读建议：时间紧时读 P.03–05；面试前重点看 P.07、P.12–13、P.15–16。
+        </div>
+      </div>
+
+      <div class="overview-card">
+        <div class="oc-kicker">ONE-PAGE SUMMARY</div>
+        <div class="oc-quote">
+          把散落在多个网页上的变化，<br>变成一条可追溯、可推送的信息流。
+        </div>
+        <div class="oc-line"></div>
+        <div class="oc-label">THREE PRINCIPLES / 三个设计原则</div>
+        <div class="principle">
+          <span class="pdot"></span>
+          <span><b>先证明变化，再调用模型。</b>哈希与唯一约束挡在前面，已处理过的内容不重复产生模型费用与推送。</span>
+        </div>
+        <div class="principle">
+          <span class="pdot"></span>
+          <span><b>失败必须有退路。</b>模型失败用摘录，单渠道失败不影响其他渠道，单目标失败不影响调度。</span>
+        </div>
+        <div class="principle">
+          <span class="pdot"></span>
+          <span><b>每个外部依赖都是独立失败域。</b>抓取、模型、推送各自有超时、重试、状态与日志。</span>
+        </div>
+        <div class="oc-line"></div>
+        <div class="oc-label">AT A GLANCE / 关键数字</div>
+        <div class="oc-kpis">
+          <div class="oc-kpi"><b>231</b><span>离线测试（含 E2E）</span></div>
+          <div class="oc-kpi"><b>22</b><span>其中独立 E2E</span></div>
+          <div class="oc-kpi"><b>4</b><span>可独立启用推送渠道</span></div>
+          <div class="oc-kpi"><b>3</b><span>招聘 / 新闻 / 消费目标</span></div>
+        </div>
+        <div class="oc-line"></div>
+        <div class="oc-label">READING ROUTE / 阅读路径</div>
+        <div class="route">
+          <span class="step-chip"><b>01</b>看懂<em>P.03–05</em></span>
+          <span class="step-chip"><b>02</b>拆开<em>P.06–11</em></span>
+          <span class="step-chip"><b>03</b>证明<em>P.12–14</em></span>
+          <span class="step-chip"><b>04</b>讲出来<em>P.15–16</em></span>
+        </div>
+        <div class="tiny" style="margin-top:3.4mm; color:#8ca8ad; line-height:1.65;">
+          约 15 分钟读完。所有测试数字与真实运行结果均来自本项目的独立验收记录。
+        </div>
+      </div>
+    </div>
+
+    <div class="snapshot">
+      <div class="snap-item">
+        <span class="snap-label">RUNTIME</span>
+        <span class="snap-value">Windows 10/11<br>Python 3.13</span>
+      </div>
+      <div class="snap-item">
+        <span class="snap-label">CORE STACK</span>
+        <span class="snap-value">SQLite · APScheduler<br>OpenAI 兼容 · Streamlit</span>
+      </div>
+      <div class="snap-item">
+        <span class="snap-label">CONFIG</span>
+        <span class="snap-value"><span class="mono">.env</span> + <span class="mono">monitors.yaml</span><br>密钥与目标分离</span>
+      </div>
+      <div class="snap-item">
+        <span class="snap-label">DATA &amp; LOG</span>
+        <span class="snap-value"><span class="mono">data/monitor.db</span><br><span class="mono">logs/monitor.log</span></span>
+      </div>
+      <div class="snap-item">
+        <span class="snap-label">ENTRY</span>
+        <span class="snap-value"><span class="mono">main.py</span><br><span class="mono">app.py</span></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.03 背景与目标
+     ========================================================================== -->
+<section class="page" id="p03" data-page="03" data-section="01 / CONTEXT &amp; GOALS">
+  <div class="shell">
+    <div class="kicker">01 / CONTEXT &amp; GOALS</div>
+    <h1 class="title">为什么做这个项目？</h1>
+    <p class="lead">
+      网页监控的价值不在“抓下来”，而在<strong>把变化变成值得阅读、可追溯、能及时到达的信息</strong>。
+      项目围绕这一目标，把抓取、去重、AI 摘要与推送串成一条可控的流水线。
+    </p>
+
+    <div class="cols left-62">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2.4mm;">THE PROBLEM / 三个真实痛点</div>
+        <div class="stack">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>信息分散</div>
+            <p class="small">
+              招聘、新闻、价格散落在多个站点。靠人工刷新，耗时，也容易漏掉真正重要的新增或改动。
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>噪声过载</div>
+            <p class="small">
+              大部分页面并没有变化。如果每次都调用模型、每次都推送，成本与注意力都会被浪费。
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>推送不可信</div>
+            <p class="small">
+              模型超时、Webhook 失效、重复提醒——任何一环失控，都会让工具被弃用。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="margin-bottom:2.4mm;">THE DESIGN / 四个设计目标</div>
+        <div class="stack-sm">
+          <div class="card teal">
+            <div class="card-title"><span class="dot"></span>只处理变化</div>
+            <p class="small">SHA-256 + 数据库唯一约束；重复内容不进入模型与推送。</p>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>失败可降级</div>
+            <p class="small">模型未配置或失败时用正文摘录；单个渠道失败不拖累其他渠道。</p>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>结果可解释</div>
+            <p class="small">每次运行产出结构化 <span class="code-inline">RunResult</span>、分渠道状态与分阶段日志。</p>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>运营可视化</div>
+            <p class="small">在 Streamlit 里看配置、看历史、手动抓取、管理目标。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hard-rule"></div>
+
+    <h2 class="sec">需求 → 设计决策 → 代码落点</h2>
+    <div class="table-wrap">
+      <table class="t">
+        <thead>
+          <tr>
+            <th style="width:20%;">原始需求</th>
+            <th style="width:38%;">设计决策</th>
+            <th style="width:42%;">落点</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>多源抓取</td>
+            <td>YAML 目标 + CSS 选择器 + 独立抓取间隔</td>
+            <td><span class="code-inline">monitors.yaml</span> / <span class="code-inline">core/fetcher.py</span> / <span class="code-inline">core/parser.py</span></td>
+          </tr>
+          <tr>
+            <td>只推变化</td>
+            <td>内容哈希 + <span class="code-inline">(url, content_hash)</span> 唯一约束</td>
+            <td><span class="code-inline">core/storage.py</span></td>
+          </tr>
+          <tr>
+            <td>内容可读</td>
+            <td>OpenAI 兼容摘要 + 可失败降级</td>
+            <td><span class="code-inline">core/summarizer.py</span></td>
+          </tr>
+          <tr>
+            <td>多渠道</td>
+            <td>统一 <span class="code-inline">send()</span> + 渠道独立失败域</td>
+            <td><span class="code-inline">core/notifier.py</span></td>
+          </tr>
+          <tr>
+            <td>可运营</td>
+            <td>APScheduler + Streamlit + 结构化运行结果</td>
+            <td><span class="code-inline">core/scheduler.py</span> / <span class="code-inline">app.py</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:8mm; margin-top:5mm;">
+      <div class="quote">
+        <span class="mark">“</span>不做大而全的爬虫平台，专注一条链路：<br>网页变化 → 有效摘要 → 及时到达。
+      </div>
+      <div class="pills" style="flex:none; flex-direction:column; align-items:flex-end; gap:1.4mm;">
+        <span class="pill teal">零成本运行</span>
+        <span class="pill">单机可部署</span>
+        <span class="pill">离线可验证</span>
+      </div>
+    </div>
+    <div class="tiny" style="margin-top:3mm; line-height:1.58;">
+      说明：零成本指无服务器、数据库等固定基础设施成本，模型 token 费用由所选厂商决定；全局 Python 环境是原题运行约束，生产项目建议使用虚拟环境与版本锁定。
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.04 系统架构
+     ========================================================================== -->
+<section class="page" id="p04" data-page="04" data-section="02 / ARCHITECTURE">
+  <div class="shell">
+    <div class="kicker">02 / ARCHITECTURE</div>
+    <h1 class="title">一条主链路，清晰的边界</h1>
+    <p class="lead">
+      入口保持薄，业务收敛到一条可测试的流水线：<strong>配置</strong>决定看什么，<strong>编排</strong>决定何时跑，
+      <strong>能力模块</strong>负责抓取、解析、去重、摘要、入库与推送。
+    </p>
+
+    <div class="arch">
+      <div class="arch-top">
+        <div class="arch-block">
+          <div class="arch-cap">CONFIG / 配置</div>
+          <div class="arch-chips">
+            <span>.env</span>
+            <span>monitors.yaml</span>
+            <span>LLM / SMTP / Webhook</span>
+            <span>targets · notify · headers</span>
+          </div>
+        </div>
+        <div class="arch-block">
+          <div class="arch-cap">TRIGGER / 触发</div>
+          <div class="arch-chips">
+            <span class="hot">main.py</span>
+            <span>--once</span>
+            <span>--target</span>
+            <span class="hot">app.py</span>
+            <span>手动抓取</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="arch-down">↓</div>
+
+      <div class="orch">
+        <div class="o-item">
+          <b>MonitorScheduler</b>
+          <span>BlockingScheduler · 每目标独立 IntervalTrigger</span>
+        </div>
+        <div class="o-item">
+          <b>run_once(target)</b>
+          <span>单条流水线 · 永不向外抛异常</span>
+        </div>
+        <div class="o-item">
+          <b>RunResult</b>
+          <span>updated / duplicate / skipped / failed</span>
+        </div>
+      </div>
+
+      <div class="arch-down">↓</div>
+
+      <div class="pipe">
+        <div class="pnode">
+          <span class="pn">01</span>
+          <b>fetcher</b>
+          <span>重试 · 退避<br>编码 · 上限</span>
+        </div>
+        <div class="parr">→</div>
+        <div class="pnode">
+          <span class="pn">02</span>
+          <b>parser</b>
+          <span>CSS 选择器<br>清洗 · 回退</span>
+        </div>
+        <div class="parr">→</div>
+        <div class="pnode dedup">
+          <span class="pn">03</span>
+          <b>dedup</b>
+          <span>SHA-256<br>唯一键</span>
+        </div>
+        <div class="parr">→</div>
+        <div class="pnode sum">
+          <span class="pn">04</span>
+          <b>summarizer</b>
+          <span>模型 · 重试<br>200 字降级</span>
+        </div>
+        <div class="parr">→</div>
+        <div class="pnode">
+          <span class="pn">05</span>
+          <b>store</b>
+          <span>SQLite<br>事务 · 幂等</span>
+        </div>
+        <div class="parr">→</div>
+        <div class="pnode notify">
+          <span class="pn">06</span>
+          <b>notifier</b>
+          <span>4 渠道<br>逐渠道隔离</span>
+        </div>
+      </div>
+
+      <div class="pnotes">
+        <div class="pnote amber">已存在 → duplicate：不调用模型、不推送</div>
+        <div class="pnote indigo">模型失败 → 正文前 200 字降级，流程继续</div>
+        <div class="pnote rose">渠道失败 → 其他渠道与入库不受影响</div>
+      </div>
+
+      <div class="arch-bottom">
+        <div class="ab-item">
+          <b>SQLite · records</b>
+          <span>唯一约束 (url, content_hash) · WAL</span>
+        </div>
+        <div class="ab-item">
+          <b>Notifier · 4 channels</b>
+          <div class="chans-mini">
+            <span>Email</span>
+            <span>企业微信</span>
+            <span>Server酱</span>
+            <span>PushPlus</span>
+          </div>
+        </div>
+        <div class="ab-item">
+          <b>logs/monitor.log</b>
+          <span>分阶段日志 · 5MB × 3 轮转</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="cols g3" style="margin-top:4.2mm;">
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>配置与代码分离</div>
+        <p class="small">换模型、换渠道只改 <span class="code-inline">.env</span>；加目标只改 YAML；业务代码不动。</p>
+      </div>
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>外部依赖皆可失败</div>
+        <p class="small">抓取异常转 <span class="code-inline">Fetch*</span>；模型失败降级；渠道失败隔离；所有外部调用都有超时。</p>
+      </div>
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>失败是数据，不是崩溃</div>
+        <p class="small">目标异常收敛为 <span class="code-inline">RunResult</span>；调度器和 Streamlit 不因单条任务崩溃。</p>
+      </div>
+    </div>
+
+    <div class="eyebrow" style="margin:3.6mm 0 1.8mm;">MODULE MAP / 模块职责速查</div>
+    <div class="table-wrap">
+      <table class="t ultra">
+        <thead>
+          <tr>
+            <th style="width:19%;">文件</th>
+            <th style="width:43%;">职责</th>
+            <th style="width:38%;">关键契约</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono">config.py</td>
+            <td>加载 .env / YAML、校验目标、原子写、日志初始化</td>
+            <td><span class="code-inline">settings</span> · <span class="code-inline">load_monitors()</span> · <span class="code-inline">MonitorTarget</span></td>
+          </tr>
+          <tr>
+            <td class="mono">main.py</td>
+            <td>CLI 参数、配置摘要、<span class="code-inline">--once</span> 与常驻调度</td>
+            <td>配置错误友好提示；目标级失败隔离</td>
+          </tr>
+          <tr>
+            <td class="mono">app.py</td>
+            <td>配置状态、手动抓取、历史与目标管理</td>
+            <td>每次 rerun 重新读取；不注入用户 HTML</td>
+          </tr>
+          <tr>
+            <td class="mono">core/fetcher.py</td>
+            <td>GET + 重试/退避 + 编码 + 大小上限</td>
+            <td><span class="code-inline">fetch() -&gt; str</span> · <span class="code-inline">Fetch*</span> 异常</td>
+          </tr>
+          <tr>
+            <td class="mono">core/parser.py</td>
+            <td>CSS 选择器、清洗、选择器失效回退</td>
+            <td><span class="code-inline">parse() -&gt; {title, content, url}</span></td>
+          </tr>
+          <tr>
+            <td class="mono">core/storage.py</td>
+            <td>哈希、SQLite 增查、唯一约束、统计</td>
+            <td><span class="code-inline">save_record() -&gt; int | None</span></td>
+          </tr>
+          <tr>
+            <td class="mono">core/summarizer.py</td>
+            <td>OpenAI 兼容摘要、重试、200 字降级</td>
+            <td><span class="code-inline">summarize() -&gt; str</span>，永不抛异常</td>
+          </tr>
+          <tr>
+            <td class="mono">core/notifier.py</td>
+            <td>四渠道发送、限额截断、脱敏</td>
+            <td><span class="code-inline">send() -&gt; {channel: ChannelResult}</span></td>
+          </tr>
+          <tr>
+            <td class="mono">core/scheduler.py</td>
+            <td>流水线编排、<span class="code-inline">RunResult</span>、APScheduler</td>
+            <td><span class="code-inline">run_once() -&gt; RunResult</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.05 一次抓取的生命周期
+     ========================================================================== -->
+<section class="page" id="p05" data-page="05" data-section="03 / PIPELINE">
+  <div class="shell">
+    <div class="kicker">03 / PIPELINE</div>
+    <h1 class="title">一次抓取，六个阶段，四种结局</h1>
+    <p class="lead">
+      <span class="code-inline">run_once(target)</span> 把一次网页变化处理成结构化的 <span class="code-inline">RunResult</span>。
+      阶段之间由清晰的状态衔接：<strong>一旦判定无需继续，就不产生多余调用；一旦某步失败，也能说明失败在哪。</strong>
+    </p>
+
+    <div class="cols left-58">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2.4mm;">THE HAPPY PATH / 六个阶段</div>
+        <div class="steps">
+          <div class="step">
+            <div class="idx"><span>01</span></div>
+            <div class="body">
+              <div class="step-head"><b>抓取</b><span class="tag">fetcher.fetch</span></div>
+              <p>requests GET + 重试/退避 + 编码识别；404 快速失败；所有网络异常统一转为 Fetch*。</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="idx"><span>02</span></div>
+            <div class="body">
+              <div class="step-head"><b>解析</b><span class="tag">parser.parse</span></div>
+              <p>CSS 选择器提取标题与正文；清理脚本样式；选择器失效回退；无有效正文 → skipped。</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="idx"><span>03</span></div>
+            <div class="body">
+              <div class="step-head"><b>去重</b><span class="tag">hash + is_seen</span></div>
+              <p>对标题与正文计算 SHA-256；<span class="code-inline">(url, hash)</span> 已存在 → duplicate，不进入模型。</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="idx"><span>04</span></div>
+            <div class="body">
+              <div class="step-head"><b>摘要</b><span class="tag">summarizer.summarize</span></div>
+              <p>OpenAI 兼容接口生成摘要；瞬时错误重试；最终失败或未配置 → 正文前 200 字降级。</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="idx"><span>05</span></div>
+            <div class="body">
+              <div class="step-head"><b>入库</b><span class="tag">storage.save_record</span></div>
+              <p>写入 SQLite；唯一约束兜底并发；返回 record_id；记录写入带本地时区的 ISO 时间。</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="idx"><span>06</span></div>
+            <div class="body">
+              <div class="step-head"><b>推送</b><span class="tag">notifier.send</span></div>
+              <p>按目标的 notify 路由；逐渠道独立结果；入库一定发生在推送之前。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="margin-bottom:2.4mm;">TWO ORDERS / 两个不能反的顺序</div>
+        <div class="card amber" style="margin-bottom:2.8mm;">
+          <div class="card-title"><span class="dot"></span>先哈希，再调用模型</div>
+          <p class="small">
+            如果先摘要再去重，重复内容也会产生模型费用与延迟。哈希放在第 3 步，重复内容在这里结束。
+          </p>
+        </div>
+        <div class="card teal">
+          <div class="card-title"><span class="dot"></span>先入库，再推送</div>
+          <p class="small">
+            如果先推送再入库，入库失败就会导致内容丢失。先落库，推送只是一次“投递”；失败不会抹掉记录。
+          </p>
+        </div>
+
+        <div class="eyebrow" style="margin:4.4mm 0 2.4mm;">FOUR OUTCOMES / 四种结局</div>
+        <div class="status-grid">
+          <div class="status-item">
+            <span class="sdot"></span>
+            <div>
+              <b>updated</b>
+              <span>新记录已入库；可能已推送、跳过推送或部分渠道失败。</span>
+            </div>
+          </div>
+          <div class="status-item slate">
+            <span class="sdot"></span>
+            <div>
+              <b>duplicate</b>
+            <span>内容已处理过；无推送、无新记录（顺序重复不再调用模型）。</span>
+            </div>
+          </div>
+          <div class="status-item amber">
+            <span class="sdot"></span>
+            <div>
+              <b>skipped</b>
+              <span>未提取到正文；不调用模型、不推送。</span>
+            </div>
+          </div>
+          <div class="status-item rose">
+            <span class="sdot"></span>
+            <div>
+              <b>failed</b>
+              <span>抓取、解析或入库出错；记录日志与错误，但不抛出。</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout" style="margin-top:3.4mm;">
+          <strong>RunResult 是共同语言。</strong>调度器、CLI 与 Streamlit 都读同一个结果对象，
+          因此“这一轮发生了什么”只有一种解释。
+        </div>
+      </div>
+    </div>
+
+    <div class="eyebrow" style="margin:5mm 0 2mm;">RUN TRACE / 一次真实运行的日志切片</div>
+    <div class="code log-code">2026-12-16 02:11:25 | INFO | core.scheduler | 目标「Python 官方招聘」抓取成功，HTML 长度 60560 字符
+2026-12-16 02:11:25 | INFO | core.scheduler | 目标「Python 官方招聘」解析完成：标题=21 jobs on the Python Job Board，正文 3697 字符
+2026-12-16 02:11:25 | INFO | core.summarizer | 大模型未配置完整（需要 LLM_BASE_URL、LLM_API_KEY、LLM_MODEL），使用降级摘要
+2026-12-16 02:11:25 | INFO | core.scheduler | 目标「Python 官方招聘」摘要完成，长度 278 字符
+2026-12-16 02:11:25 | INFO | core.scheduler | 目标「Python 官方招聘」新记录已入库，id=1
+2026-12-16 02:11:25 | INFO | core.scheduler | 目标「Python 官方招聘」推送完成：成功=无，失败=无，跳过=['email', 'wechat_work', 'serverchan', 'pushplus']
+2026-12-16 02:11:26 | INFO | __main__ | --once 运行结束：已更新 3 个</div>
+    <div class="tiny" style="margin-top:1.4mm;">
+      节选：真实运行、未配置 <span class="mono">.env</span> 的降级路径；日志同时写入 <span class="mono">logs/monitor.log</span>（UTF-8，5MB × 3 轮转）。
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.06 抓取与解析
+     ========================================================================== -->
+<section class="page" id="p06" data-page="06" data-section="04 / FETCH &amp; PARSE">
+  <div class="shell">
+    <div class="kicker">04 / FETCH &amp; PARSE</div>
+    <h1 class="title">把不确定的网页，变成确定的数据</h1>
+    <p class="lead">
+      网页是最不可控的外部依赖：超时、限流、编码、改版、空内容都可能发生。
+      <strong>抓取层稳定拿到 HTML，解析层稳定拿到标题与正文</strong>，其余判断交给流水线。
+    </p>
+
+    <div class="cols g2" style="gap:7mm;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:1.8mm;">01 / FETCH</div>
+        <h2 class="sec">先拿到可靠 HTML</h2>
+        <div class="table-wrap">
+          <table class="t compact">
+            <thead>
+              <tr><th style="width:38%;">情况</th><th>动作</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>超时 / 连接失败</td><td>指数退避重试</td></tr>
+              <tr><td>429 / 5xx</td><td>重试；尊重 Retry-After</td></tr>
+              <tr><td>404 等 4xx</td><td>不重试，快速失败</td></tr>
+              <tr><td>响应超过上限</td><td>中止下载，抛 FetchError</td></tr>
+              <tr><td>HTTP 200</td><td>按编码链解码并返回 HTML</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card teal" style="margin-top:3mm;">
+          <div class="card-title"><span class="dot"></span>重试与退避</div>
+          <p class="small" style="margin-bottom:1.6mm;">
+            默认重试 3 次（共 4 次尝试）；等待 <span class="mono">0.8s → 1.6s → 3.2s</span>，封顶 12s；
+            Retry-After 另外受 30s 上限保护。
+          </p>
+          <div class="pills">
+            <span class="pill teal">4 attempts</span>
+            <span class="pill">0.8s</span>
+            <span class="pill">1.6s</span>
+            <span class="pill">3.2s</span>
+            <span class="pill">Retry-After ≤ 30s</span>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:3mm;">
+          <div class="card-title"><span class="dot"></span>中文编码识别链</div>
+          <p class="small" style="margin-bottom:0.6mm;">
+            避免 requests 对无 charset 页面默认 latin-1 导致的中文乱码。
+          </p>
+          <div class="chain">
+            <span>header charset</span><i>→</i>
+            <span>BOM / UTF-8</span><i>→</i>
+            <span>&lt;meta&gt;</span><i>→</i>
+            <span>GB18030 / apparent</span><i>→</i>
+            <span>replace</span>
+          </div>
+        </div>
+
+        <div class="callout" style="margin-top:3mm;">
+          <strong>统一异常：</strong><span class="mono">FetchTimeoutError</span> /
+          <span class="mono">FetchConnectionError</span> / <span class="mono">FetchHTTPError(url, status)</span>，
+          都继承 <span class="mono">FetchError</span>；调用方不需要认识 requests 的异常类型。
+        </div>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="margin-bottom:1.8mm;">02 / PARSE</div>
+        <h2 class="sec">再拿到稳定文本</h2>
+        <div class="card" style="margin-bottom:3mm;">
+          <div class="card-title"><span class="dot"></span>解析流水线</div>
+          <div class="chain">
+            <span>lxml</span><i>→</i>
+            <span>清噪</span><i>→</i>
+            <span>CSS select</span><i>→</i>
+            <span>块级换行</span><i>→</i>
+            <span>归一</span>
+          </div>
+        </div>
+
+        <div class="checks" style="margin-bottom:3mm;">
+          <div class="check"><span class="ck">1</span><span><strong>标题：</strong>选择器为空取 <span class="code-inline">&lt;title&gt;</span>；匹配多个用中文分号连接；非法或未命中的选择器回退 <span class="code-inline">&lt;title&gt;</span>。</span></div>
+          <div class="check"><span class="ck">2</span><span><strong>正文：</strong>选择器为空取 <span class="code-inline">&lt;body&gt;</span> 并清理 nav/header/footer 等噪声；多个匹配按文档顺序合并；失败回退 body。</span></div>
+          <div class="check"><span class="ck">3</span><span><strong>清洗：</strong>移除 script/style/noscript/template/iframe/svg/canvas 与注释；块级元素之间保留换行，行内元素直接拼接。</span></div>
+          <div class="check"><span class="ck">4</span><span><strong>空结果：</strong>正文为空时返回空串，由流水线标记 <span class="code-inline">skipped</span>；不调用模型、不推送。</span></div>
+        </div>
+
+        <div class="eyebrow" style="margin-bottom:1.8mm;">SELECTOR EXAMPLES / 三个真实目标</div>
+        <div class="table-wrap">
+          <table class="t compact">
+            <thead>
+              <tr><th style="width:30%;">目标</th><th style="width:25%;">标题选择器</th><th style="width:45%;">正文选择器</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Python 招聘</td><td class="mono">h1</td><td class="mono">.list-recent-jobs</td></tr>
+              <tr><td>中国新闻网</td><td class="mono">title</td><td class="mono">.content_list</td></tr>
+              <tr><td>什么值得买</td><td class="mono">h1</td><td class="mono">.feed-list</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout amber" style="margin-top:3mm;">
+          <strong>为什么不用 Playwright？</strong>当前目标以服务端渲染为主，requests + BeautifulSoup 更轻、更透明、更容易做确定性测试。
+          代价是<strong>不执行 JavaScript</strong>；需要时可以增加浏览器渲染适配层，而不是把复杂度塞进所有抓取路径。
+        </div>
+      </div>
+    </div>
+
+    <div class="eyebrow" style="margin:4mm 0 2mm;">INTERFACE / 两个对外约定</div>
+    <div class="cols g2" style="gap:5mm;">
+      <div>
+        <div class="code-label"><span>core/fetcher.py</span><span class="dots"><i></i><i></i><i></i></span></div>
+        <div class="code"><span class="k">html</span> = fetcher.fetch(
+    url,
+    headers={<span class="s">"Referer"</span>: <span class="s">"https://example.com/"</span>},
+    retries=<span class="n">3</span>, timeout=<span class="n">20</span>,
+)
+<span class="c"># 失败统一抛 Fetch* 子类；调用方无需认识 requests</span></div>
+      </div>
+      <div>
+        <div class="code-label"><span>core/parser.py</span><span class="dots"><i></i><i></i><i></i></span></div>
+        <div class="code"><span class="k">result</span> = parser.parse(
+    html, url, <span class="s">"h1"</span>, <span class="s">".content"</span>
+)
+<span class="c"># {"title": "...", "content": "...", "url": "..."}</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.07 去重与存储
+     ========================================================================== -->
+<section class="page" id="p07" data-page="07" data-section="05 / DEDUP &amp; STORAGE">
+  <div class="shell">
+    <div class="kicker">05 / DEDUP &amp; STORAGE</div>
+    <h1 class="title">让“只处理变化”成为可证明的约束</h1>
+    <p class="lead">
+      去重不依赖进程内存，而依赖<strong>可重放的哈希与数据库唯一约束</strong>。
+      即使进程重启、并发触发、多个入口同时运行，相同内容也只会成功处理一次。
+    </p>
+
+    <div class="cols g2">
+      <div class="card teal">
+        <div class="card-title"><span class="dot"></span>内容指纹</div>
+        <div class="mono" style="font-size:8.6pt; line-height:1.75; color:#0c4c47;">
+          sha256(<br>
+          &nbsp;&nbsp;normalize(title) + "\n" + normalize(content)<br>
+          )
+        </div>
+        <p class="small" style="margin-top:1.6mm; margin-bottom:0;">
+          URL 不参与哈希；空白差异被折叠。去重键是 <span class="code-inline">(url, content_hash)</span>。
+        </p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>唯一键是最终防线</div>
+        <div class="mono" style="font-size:9pt; color:var(--ink); margin-bottom:1.3mm;">UNIQUE (url, content_hash)</div>
+        <p class="small" style="margin-bottom:0;">
+          先 <span class="code-inline">is_seen()</span> 快速判断，再由 <span class="code-inline">save_record()</span> 捕获
+          <span class="code-inline">IntegrityError</span> 返回 <span class="code-inline">None</span>；并发下只有一条能落库。
+        </p>
+      </div>
+    </div>
+
+    <div class="cols" style="grid-template-columns:0.94fr 1.06fr; gap:6mm; margin-top:4mm;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2mm;">SCHEMA / 表结构</div>
+        <div class="code-label"><span>records</span><span class="dots"><i></i><i></i><i></i></span></div>
+        <div class="code"><span class="k">CREATE TABLE IF NOT EXISTS</span> records (
+    id          <span class="k">INTEGER PRIMARY KEY AUTOINCREMENT</span>,
+    target_name <span class="k">TEXT NOT NULL</span>,
+    url         <span class="k">TEXT NOT NULL</span>,
+    content_hash <span class="k">TEXT NOT NULL</span>,
+    title       <span class="k">TEXT NOT NULL</span>,
+    summary     <span class="k">TEXT NOT NULL</span>,
+    created_at  <span class="k">TEXT NOT NULL</span>,
+    <span class="g">UNIQUE (url, content_hash)</span>
+);</div>
+        <div class="checks" style="margin-top:3mm;">
+          <div class="check"><span class="ck">✓</span><span>连接由 contextmanager 管理：成功 commit、异常 rollback、始终 close。</span></div>
+          <div class="check"><span class="ck">✓</span><span>WAL + <span class="code-inline">busy_timeout=30000</span> + <span class="code-inline">timeout=30</span>；短事务，避免长锁。</span></div>
+          <div class="check"><span class="ck">✓</span><span><span class="code-inline">created_at</span> 用带本地时区偏移的 ISO 8601；<span class="code-inline">list_records</span> 按 id 倒序。</span></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="margin-bottom:2mm;">INCIDENT / 一次并发初始化 bug 的闭环</div>
+        <div class="card" style="border-left:1mm solid var(--amber); background:#fffdf8;">
+          <div class="card-title"><span class="dot" style="background:var(--amber);"></span>全新数据库并发首次启动，偶发 database is locked</div>
+          <dl class="mini-kv" style="grid-template-columns:16mm 1fr; font-size:7.7pt; line-height:1.52;">
+            <dt>现象</dt>
+            <dd>8 线程同时首次 <span class="code-inline">save_record</span>，约 4/12 轮抛出 <span class="code-inline">OperationalError: database is locked</span>。</dd>
+            <dt>根因</dt>
+            <dd><span class="code-inline">PRAGMA journal_mode=WAL</span> 的锁等待<strong>不受 busy_timeout 控制</strong>；首次切换 WAL 时锁冲突直接抛错。</dd>
+            <dt>修复</dt>
+            <dd>进程内 <span class="code-inline">_INIT_LOCK</span> 串行化 <span class="code-inline">init_db</span>；<span class="code-inline">_enable_wal()</span> 先设 busy_timeout，非 WAL 才尝试切换；失败最多尝试 6 次（5 次重试，约 1.55s）后降级并告警。</dd>
+            <dt>验证</dt>
+            <dd>8 线程 × 12 轮 0 失败；4 进程 × 10 轮 0 失败且每轮仅 1 条；短锁 0.3s 可恢复；长事务仍按 SQLite 语义等待超时。</dd>
+          </dl>
+        </div>
+        <div class="callout amber" style="margin-top:3mm;">
+          <strong>为什么值得讲：</strong>真正的并发修复不只是“加把锁”，而是理解 PRAGMA 与 busy_timeout 的行为差异，
+          做有限重试与降级，并用独立复验证明长锁的边界。
+        </div>
+      </div>
+    </div>
+
+    <div class="eyebrow" style="margin:4mm 0 2mm;">WRITE PATH / 一次写入发生什么</div>
+    <div class="hflow">
+      <div class="hnode"><b>init_db</b><span>进程内互斥<br>幂等建表</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>_connect</b><span>busy_timeout<br>WAL 检测/切换</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>INSERT</b><span>唯一约束兜底<br>IntegrityError → None</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>commit</b><span>短事务提交<br>finally close</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>record_id</b><span>返回给流水线<br>决定是否推送</span></div>
+    </div>
+
+    <div class="quote small" style="margin-top:4mm;">
+      <span class="mark">“</span>并发正确性 = 唯一约束兜底 + 幂等写入 + 锁等待降级 + 独立复验。
+    </div>
+
+    <div class="callout amber" style="margin-top:3.6mm;">
+      <strong>并发边界：</strong>并发首轮处理同一新内容时，多个线程可能各自调用一次模型；唯一约束只保证
+      <strong>1 条入库、1 次推送</strong>，并不保证模型只调用一次。若需要严格单次模型调用，应在模型前增加
+      inflight 锁或唯一占位；顺序重复仍会在第 3 步直接结束。
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.08 AI 摘要
+     ========================================================================== -->
+<section class="page" id="p08" data-page="08" data-section="06 / AI SUMMARY">
+  <div class="shell">
+    <div class="kicker">06 / AI SUMMARY</div>
+    <h1 class="title">让模型“可用”，也让模型“可失败”</h1>
+    <p class="lead">
+      摘要是增强项，不是单点依赖。模型在线时输出可读的中文摘要；
+      <strong>模型不可用时，系统仍要给出正文摘录并继续推送</strong>。
+    </p>
+
+    <div class="cols" style="grid-template-columns:0.96fr 1.04fr; gap:7mm;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:1.8mm;">PROMPT / 五个约束</div>
+        <h2 class="sec">把“摘要”定义成可检查的格式</h2>
+        <div class="card" style="background:#ffffff;">
+          <div class="checks" style="gap:1.4mm;">
+            <div class="check"><span class="ck">1</span><span>第一行写标题。</span></div>
+            <div class="check"><span class="ck">2</span><span>用 2–3 条要点概括核心信息，每条一句话、不超过 40 字。</span></div>
+            <div class="check"><span class="ck">3</span><span>末尾附上原文链接。</span></div>
+            <div class="check"><span class="ck">4</span><span>只基于给定内容总结，不补充、不编造、不发表评论。</span></div>
+            <div class="check"><span class="ck">5</span><span>总字数控制在 150 字以内。</span></div>
+          </div>
+          <div style="height:0.35pt; background:var(--line); margin:2.6mm 0;"></div>
+          <div class="mono" style="font-size:7.6pt; line-height:1.65; color:var(--muted);">
+            网页标题：{title}<br>
+            网页内容：{content}<br>
+            原文链接：{url}
+          </div>
+        </div>
+        <div class="tiny" style="margin-top:1.8mm; line-height:1.6;">
+          <span class="mono">SUMMARY_PROMPT_TEMPLATE</span> 与原始需求逐字一致；正文超过 6000 字时保留首部并附截断提示。
+        </div>
+
+        <div class="card teal" style="margin-top:3.4mm;">
+          <div class="card-title"><span class="dot"></span>OpenAI 兼容，不绑定单一厂商</div>
+          <dl class="mini-kv" style="grid-template-columns:24mm 1fr; font-size:7.8pt; line-height:1.5; gap:1.4mm 2.4mm;">
+            <dt>LLM_BASE_URL</dt><dd>DeepSeek / 智谱 / 硅基流动等兼容地址</dd>
+            <dt>LLM_API_KEY</dt><dd>只从 <span class="code-inline">.env</span> 读取，不写入代码</dd>
+            <dt>LLM_MODEL</dt><dd>由配置决定；摘要请求使用同一模型</dd>
+            <dt>调用参数</dt><dd>timeout 60s；temperature 0.2；max_tokens 512；SDK 自身不重试</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="margin-bottom:1.8mm;">FAILURE LADDER / 失败阶梯</div>
+        <h2 class="sec">从模型输出，到可用的字符串</h2>
+        <div class="ladder">
+          <div class="rung ok">
+            <span class="r-no">01</span>
+            <div>
+              <b>模型在线：生成摘要</b>
+              <p>调用成功 → 后处理补齐标题与原文链接 → 返回字符串；不硬截断，避免破坏链接。</p>
+            </div>
+          </div>
+          <div class="rung warn">
+            <span class="r-no">02</span>
+            <div>
+              <b>瞬时错误：重试</b>
+              <p>超时 / 连接失败 / 429 / 5xx / 空响应 → 最多 2 次重试，指数退避。</p>
+            </div>
+          </div>
+          <div class="rung fail">
+            <span class="r-no">03</span>
+            <div>
+              <b>不可重试：立即降级</b>
+              <p>400 / 401 / 403 等客户端错误 → 不浪费时间重试，直接进入降级。</p>
+            </div>
+          </div>
+          <div class="rung">
+            <span class="r-no">04</span>
+            <div>
+              <b>未配置 / 最终失败：正文前 200 字</b>
+              <p>返回“标题 + 摘要（自动降级）+ 原文链接”，仍能继续入库与推送。</p>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:3.4mm;">
+          <div class="code-label"><span>fallback output</span><span class="dots"><i></i><i></i><i></i></span></div>
+          <div class="code"><span class="k">标题：</span>Python 官方招聘
+<span class="k">摘要（自动降级）：</span>正文规范化空白后的前 200 字……
+<span class="k">原文链接：</span>https://www.python.org/jobs/</div>
+        </div>
+
+        <div class="callout" style="margin-top:3.2mm;">
+          <strong>为什么是 200 字？</strong>在“可读”与“可追溯”之间给出最小可用信息；
+          监控系统首先要保证流程不中断，其次才是摘要质量。模型正常时，质量交给 Prompt 与后处理。
+        </div>
+      </div>
+    </div>
+
+    <div class="cols g3" style="margin-top:4.2mm;">
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>500：重试后降级</div>
+        <p class="small">测试 mock 连续返回 5xx：共 3 次请求（首次 + 2 次重试）后使用降级摘要，仍完成入库与推送。</p>
+      </div>
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>401：不重试</div>
+        <p class="small">认证失败只请求 1 次即降级；避免在无效凭据上反复消耗时间与配额。</p>
+      </div>
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>未配置：直接降级</div>
+        <p class="small">三个关键变量不齐时不发请求，打印配置缺失提示，使用正文摘录继续流程。</p>
+      </div>
+    </div>
+
+    <div class="cols" style="grid-template-columns:1.12fr 0.88fr; gap:6mm; margin-top:3.8mm;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:1.8mm;">POSTPROCESS / 模型输出之后</div>
+        <div class="code">summary = raw.strip()
+<span class="k">if</span> url <span class="k">and</span> url <span class="k">not in</span> summary:
+    summary += <span class="s">f"</span><span class="s">\n原文链接：{url}"</span>
+<span class="k">if</span> title <span class="k">and</span> title <span class="k">not in</span> summary:
+    summary = <span class="s">f"标题：{title}\n"</span> + summary</div>
+      </div>
+      <div class="callout amber" style="align-self:start;">
+        <strong>模型负责表达，后处理负责完整性。</strong>标题与原文链接是硬要求，即使模型漏写也会被补齐；
+        长度不硬截断，避免把链接截坏。模型质量由 Prompt 与采样参数控制，可用性由后处理与降级保证。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.09 多渠道推送
+     ========================================================================== -->
+<section class="page" id="p09" data-page="09" data-section="07 / DELIVERY">
+  <div class="shell">
+    <div class="kicker">07 / DELIVERY</div>
+    <h1 class="title">每个渠道，都是一个独立的失败域</h1>
+    <p class="lead">
+      推送是最后一公里：SMTP、Webhook、中文编码、长度限制、平台错误码各不相同。
+      <strong>统一入口负责路由，各渠道负责自己的协议与限制。</strong>
+    </p>
+
+    <div class="cols g2" style="gap:4.4mm;">
+      <div class="card" style="background:#ffffff;">
+        <div class="row between" style="margin-bottom:1.4mm;">
+          <div class="card-title" style="margin:0;"><span class="badge teal">01</span>EMAIL</div>
+          <span class="pill">SMTP</span>
+        </div>
+        <p class="small" style="margin-bottom:1.4mm;">
+          <span class="mono">SMTP_SSL</span> 或 <span class="mono">SMTP + STARTTLS</span>；MIME
+          <span class="mono">multipart/alternative</span>（纯文本 + HTML）；中文主题 RFC 2047 编码；支持多收件人。
+        </p>
+        <div class="pills">
+          <span class="pill teal">sendmail 无异常 = sent</span>
+          <span class="pill">465 SSL / 587 TLS</span>
+          <span class="pill">授权码</span>
+        </div>
+      </div>
+      <div class="card" style="background:#ffffff;">
+        <div class="row between" style="margin-bottom:1.4mm;">
+          <div class="card-title" style="margin:0;"><span class="badge teal">02</span>企业微信群机器人</div>
+          <span class="pill">Webhook</span>
+        </div>
+        <p class="small" style="margin-bottom:1.4mm;">
+          POST <span class="mono">WECHAT_WORK_WEBHOOK</span>，JSON 的 <span class="mono">msgtype=markdown</span>；
+          正文按 UTF-8 字节安全截断至 <strong>4096 字节</strong>以内，不截断半个汉字。
+        </p>
+        <div class="pills">
+          <span class="pill teal">HTTP 200 + errcode=0</span>
+          <span class="pill">markdown</span>
+          <span class="pill">4096 B</span>
+        </div>
+      </div>
+      <div class="card" style="background:#ffffff;">
+        <div class="row between" style="margin-bottom:1.4mm;">
+          <div class="card-title" style="margin:0;"><span class="badge amber">03</span>Server酱</div>
+          <span class="pill">Turbo</span>
+        </div>
+        <p class="small" style="margin-bottom:1.4mm;">
+          POST <span class="mono">{SERVERCHAN_API_BASE}/{key}.send</span>；表单
+          <span class="mono">title ≤ 32 字符</span>、<span class="mono">desp</span> Markdown；
+          响应 <span class="mono">code=0</span> 视为成功。
+        </p>
+        <div class="pills">
+          <span class="pill amber">code=0</span>
+          <span class="pill">title ≤ 32</span>
+          <span class="pill">desp ≤ 20K</span>
+        </div>
+      </div>
+      <div class="card" style="background:#ffffff;">
+        <div class="row between" style="margin-bottom:1.4mm;">
+          <div class="card-title" style="margin:0;"><span class="badge indigo">04</span>PushPlus</div>
+          <span class="pill">JSON</span>
+        </div>
+        <p class="small" style="margin-bottom:1.4mm;">
+          POST JSON：<span class="mono">token / title / content / template</span>，可选
+          <span class="mono">topic</span>；<span class="mono">title ≤ 100</span>、<span class="mono">content ≤ 20K</span>；
+          HTTP 200 + <span class="mono">code=200</span> 才成功。
+        </p>
+        <div class="pills">
+          <span class="pill indigo">HTTP 200 + code=200</span>
+          <span class="pill">markdown</span>
+          <span class="pill">topic</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="cols" style="grid-template-columns:1.02fr 0.98fr; gap:6mm; margin-top:4mm;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:1.8mm;">UNIFIED ENTRY / 统一入口</div>
+        <div class="code-label"><span>core/notifier.py</span><span class="dots"><i></i><i></i><i></i></span></div>
+        <div class="code">report = notifier.send(
+    message,
+    channels=[<span class="s">"wechat_work"</span>, <span class="s">"email"</span>],
+    subject=title,
+)
+<span class="c"># {"wechat_work": ChannelResult("sent"),</span>
+<span class="c">#  "email": ChannelResult("skipped", "未配置")}</span></div>
+        <div class="status-grid" style="margin-top:2mm;">
+          <div class="status-item">
+            <span class="sdot"></span>
+          <div><b>sent</b><span>渠道判定成功；记录已入库（id 已存在）。</span></div>
+          </div>
+          <div class="status-item slate">
+            <span class="sdot"></span>
+            <div><b>skipped</b><span>渠道未配置；不影响其他渠道。</span></div>
+          </div>
+          <div class="status-item rose">
+            <span class="sdot"></span>
+            <div><b>failed</b><span>网络/HTTP/业务码失败；detail 截断并脱敏。</span></div>
+          </div>
+          <div class="status-item amber">
+            <span class="sdot"></span>
+          <div><b>status 枚举</b><span>只有 sent / skipped / failed；单渠道异常仍记为 failed。</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="margin-bottom:1.8mm;">THREE SEMANTICS / notify 三种写法</div>
+        <div class="card" style="background:#ffffff; padding:2.6mm 3mm;">
+          <dl class="mini-kv" style="grid-template-columns:24mm 1fr; font-size:7.7pt; line-height:1.5; gap:1.6mm 2.2mm;">
+            <dt>省略 / None</dt><dd>跟随 <span class="code-inline">.env</span> 当前已配置的全部渠道。</dd>
+            <dt>[]</dt><dd>只入库、不推送，适合只做变化记录的目标。</dd>
+            <dt>显式列表</dt><dd>只尝试列出的渠道；未配置的渠道记为 skipped。</dd>
+          </dl>
+        </div>
+
+        <div class="eyebrow" style="margin:3.4mm 0 1.8mm;">GUARDRAILS / 三条底线</div>
+        <div class="checks">
+          <div class="check"><span class="ck">1</span><span><strong>逐渠道 try/except：</strong>一个渠道失败，其他渠道与数据库记录不受影响。</span></div>
+          <div class="check"><span class="ck">2</span><span><strong>入库先于推送：</strong>推送只是投递；失败不会丢失内容记录。</span></div>
+          <div class="check"><span class="ck">3</span><span><strong>日志/回执脱敏：</strong>密码、webhook、SendKey、Token 及 URL 编码形式被替换；detail 截断至 200 字。</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top:2.6mm;">
+      <strong>可观测性：</strong>每轮推送返回 <span class="mono">{channel: ChannelResult}</span>，
+      日志同时记录成功/失败/跳过；CLI 与 Streamlit 直接展示该结构，而不是让用户去猜“到底发没发出去”。
+    </div>
+
+    <div class="eyebrow" style="margin:2mm 0 1.6mm;">CHOOSE / 渠道怎么选</div>
+    <div class="cols g3" style="gap:3mm;">
+      <div class="card dense" style="padding:1.6mm 3mm;">
+        <div class="card-title"><span class="dot"></span>个人微信提醒</div>
+        <p class="small">Server酱或 PushPlus：手机即达，配置只需一个 Key，适合个人监控。</p>
+      </div>
+      <div class="card dense" style="padding:1.6mm 3mm;">
+        <div class="card-title"><span class="dot"></span>团队群协作</div>
+        <p class="small">企业微信群机器人：消息进群、多人可见，适合值班与同步。</p>
+      </div>
+      <div class="card dense" style="padding:1.6mm 3mm;">
+        <div class="card-title"><span class="dot"></span>正式归档</div>
+        <p class="small">SMTP 邮件：主题、正文与链接可检索、可转发，适合正式通知与留档。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.10 调度
+     ========================================================================== -->
+<section class="page" id="p10" data-page="10" data-section="08 / SCHEDULING">
+  <div class="shell">
+    <div class="kicker">08 / SCHEDULING</div>
+    <h1 class="title">让系统自己跑，也让人随时接管</h1>
+    <p class="lead">
+      常驻调度解决“按时跑”，CLI 解决“立即跑 / 对外集成”，Streamlit 解决“看得见、改得动”。
+      <strong>三者最终共享同一条 run_once 流水线。</strong>
+    </p>
+
+    <div class="card" style="padding:3.2mm 4mm 3.6mm; background:#fbfdfd;">
+      <div class="row between" style="margin-bottom:2.4mm;">
+        <div class="eyebrow" style="margin:0;">TIMELINE / 默认启动即执行</div>
+        <span class="pill teal">RUN_ON_STARTUP=true</span>
+      </div>
+      <div class="hflow">
+        <div class="hnode"><b>启动</b><span>加载 YAML<br>注册启用目标</span></div>
+        <div class="harrow">→</div>
+        <div class="hnode"><b>T0</b><span>立即执行一轮<br>next_run_time = now</span></div>
+        <div class="harrow">→</div>
+        <div class="hnode"><b>T + interval</b><span>按各自间隔触发<br>每目标独立</span></div>
+        <div class="harrow">→</div>
+        <div class="hnode"><b>T + 2 × interval</b><span>持续常驻<br>Ctrl+C 退出</span></div>
+      </div>
+      <div class="tiny" style="margin-top:2mm;">
+        不立即执行：<span class="mono">RUN_ON_STARTUP=false</span> 或 <span class="mono">--skip-startup-run</span>；暂停目标不注册定时任务。
+      </div>
+    </div>
+
+    <div class="cols" style="grid-template-columns:1.02fr 0.98fr; gap:6mm; margin-top:4.2mm;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2mm;">SAFETY RAILS / 调度器的四个护栏</div>
+        <div class="status-grid">
+          <div class="status-item">
+            <span class="sdot"></span>
+            <div><b>max_instances=1</b><span>同一目标不会重叠执行；上一轮未结束时不会启动下一轮。</span></div>
+          </div>
+          <div class="status-item">
+            <span class="sdot"></span>
+            <div><b>coalesce=True</b><span>错过的多次触发合并为一次，避免补跑风暴。</span></div>
+          </div>
+          <div class="status-item">
+            <span class="sdot"></span>
+            <div><b>misfire_grace_time</b><span>60–3600 秒宽限；兼容系统休眠或短暂卡顿。</span></div>
+          </div>
+          <div class="status-item">
+            <span class="sdot"></span>
+            <div><b>replace_existing</b><span>job id 固定为 <span class="code-inline">monitor:名称</span>；重复注册不产生重复任务。</span></div>
+          </div>
+        </div>
+        <div class="callout" style="margin-top:3.4mm;">
+          <strong>每个任务都有异常隔离。</strong>APScheduler 回调内部再包一层 try/except；
+          <span class="code-inline">run_once</span> 本身不抛异常，保证单目标失败不会让常驻进程退出。
+        </div>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="margin-bottom:2mm;">CLI MODES / 五种运行方式</div>
+        <div class="table-wrap">
+          <table class="t compact">
+            <thead>
+              <tr><th style="width:50%;">命令</th><th>场景</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">python main.py</td><td>常驻调度；默认启动即跑一轮</td></tr>
+              <tr><td class="mono">... --once</td><td>立即执行一轮后退出；可交给任务计划</td></tr>
+              <tr><td class="mono">... --target NAME</td><td>只处理指定目标；可手动执行暂停目标</td></tr>
+              <tr><td class="mono">... --skip-startup-run</td><td>常驻模式等待第一个间隔</td></tr>
+              <tr><td class="mono">... --check</td><td>配置 / 目标 / 数据库自检，不抓取</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card" style="margin-top:3.4mm; background:#ffffff;">
+          <div class="card-title"><span class="dot"></span>为什么不用 cron 就好？</div>
+          <p class="small" style="margin-bottom:0;">
+            APScheduler 提供每目标独立间隔、启动立即执行、运行中管理 job；<span class="code-inline">--once</span> 模式又保留了与 Windows 任务计划程序配合的能力。
+            代价是常驻进程必须存活；修改目标后需要重启才能应用。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="eyebrow" style="margin:4.2mm 0 2mm;">ONE PIPELINE / 三个入口，同一套语义</div>
+    <div class="cols g3" style="gap:3mm;">
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>自动调度</div>
+        <p class="small">APScheduler 到点调用 <span class="code-inline">run_once</span>；异常与日志都收敛在任务内部。</p>
+      </div>
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>CLI 单轮 / 指定目标</div>
+        <p class="small"><span class="code-inline">--once</span> / <span class="code-inline">--target</span> 适合验证与外部任务计划；目标级失败隔离。</p>
+      </div>
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>Streamlit 手动抓取</div>
+        <p class="small">页面按钮同样调用流水线；完成后刷新历史；手动触发也不会绕过去重。</p>
+      </div>
+    </div>
+
+    <div class="quote" style="margin-top:4.6mm;">
+      <span class="mark">“</span>自动化的边界不是“能不跑”，而是“跑失败了，系统还知道下一步怎么办”。
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.11 Streamlit 界面
+     ========================================================================== -->
+<section class="page" id="p11" data-page="11" data-section="08 / STREAMLIT CONSOLE">
+  <div class="shell">
+    <div class="kicker">08 / STREAMLIT CONSOLE</div>
+    <h1 class="title">把运行状态，变成可以操作的面板</h1>
+    <p class="lead">
+      管理界面不替代调度，而是补上“看、点、改”：配置状态、目标与历史、手动抓取、目标管理都在同一个页面。
+    </p>
+
+    <div class="ui-shot" style="width:168mm; margin:0 auto;">
+      <img src="../images/dashboard-overview-pdf.png" alt="Streamlit 管理界面（演示数据，路径已脱敏）">
+      <div class="shot-cap">
+        <span>Streamlit 管理界面 · 首屏</span>
+        <span class="demo-badge">DEMO DATA / 演示数据 · 路径已脱敏</span>
+      </div>
+    </div>
+
+    <div class="cols" style="grid-template-columns:1.08fr 0.92fr; gap:6mm; margin-top:3.6mm;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2mm;">WHAT YOU SEE / 五个区域</div>
+        <div class="ui-legend">
+          <div class="li"><b>1</b><span><strong>系统状态：</strong>模型/接口/Key 是否配置、四渠道、路径、<span class="code-inline">.env</span> 与配置缺失提示。</span></div>
+          <div class="li"><b>2</b><span><strong>指标条：</strong>目标数、启用数、历史记录数、已配置推送渠道数。</span></div>
+          <div class="li"><b>3</b><span><strong>立即抓取：</strong>选择全部启用或单个目标；结果卡片展示状态、标题、错误/说明与分渠道结果。</span></div>
+          <div class="li"><b>4</b><span><strong>目标与历史：</strong>目标表合并 YAML 与 DB 统计；历史表支持筛选、条数、时间本地化。</span></div>
+          <div class="li"><b>5</b><span><strong>目标管理：</strong>添加、暂停/启用、删除（二次确认）；直接改写 YAML，历史记录保留。</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="eyebrow" style="margin-bottom:2mm;">IMPLEMENTATION / 四个细节</div>
+        <div class="checks">
+          <div class="check"><span class="ck">✓</span><span>每次 rerun 重新读取配置与数据库，不使用缓存；手动抓取后立即刷新。</span></div>
+          <div class="check"><span class="ck">✓</span><span>抓取内容只通过 <span class="code-inline">st.text</span> / <span class="code-inline">st.dataframe</span> 纯文本展示；<span class="code-inline">unsafe_allow_html</span> 仅用于静态 CSS。</span></div>
+          <div class="check"><span class="ck">✓</span><span>目标操作写入 YAML 采用临时文件 + <span class="code-inline">os.replace</span>；错误转为中文提示。</span></div>
+          <div class="check"><span class="ck">✓</span><span>修改 YAML 后常驻 <span class="code-inline">main.py</span> 需重启；页面手动抓取可独立工作。</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tiny" style="margin-top:2.8mm; line-height:1.6;">
+      <strong>演示说明：</strong>截图为验收时的演示数据（路径已脱敏），记录标题带“【演示数据】”前缀；图中 <span class="mono">.env</span>、四渠道“已配置/已发送”均为演示占位与模拟结果，不代表真实调用或真实送达。真实运行无 <span class="mono">.env</span>、四渠道 skipped，见 P.13。
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.12 测试体系
+     ========================================================================== -->
+<section class="page" id="p12" data-page="12" data-section="09 / QUALITY ENGINEERING">
+  <div class="shell">
+    <div class="kicker">09 / QUALITY ENGINEERING</div>
+    <h1 class="title">231 个测试，如何构成证据链</h1>
+    <p class="lead">
+      测试不是“跑通就行”，而是覆盖失败模式、验证边界、隔离外部依赖。
+      全部离线、确定性、可重复；另有<strong>独立验收角色</strong>补盲。
+    </p>
+
+    <div class="kpi-row">
+      <div class="kpi dark">
+        <div class="num">231</div>
+        <div class="label">全部通过 · 0 失败 / 跳过</div>
+      </div>
+      <div class="kpi">
+        <div class="num">38.85<small>s</small></div>
+        <div class="label">全量测试耗时</div>
+      </div>
+      <div class="kpi">
+        <div class="num">22</div>
+        <div class="label">独立 E2E（含于 231）</div>
+      </div>
+      <div class="kpi">
+        <div class="num">11</div>
+        <div class="label">测试文件 · 本地 Mock</div>
+      </div>
+    </div>
+
+    <div class="cols" style="grid-template-columns:1.02fr 0.98fr; gap:6mm; margin-top:4.2mm;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:1.8mm;">PORTFOLIO / 测试组合</div>
+        <div class="card" style="background:#ffffff; padding:4mm 4mm 3.4mm;">
+          <div class="bar-row">
+            <span class="bar-label">配置 / 摘要 / 通知</span>
+            <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+            <span class="bar-value">88</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">抓取 / 解析 / 存储</span>
+            <div class="bar-track"><div class="bar-fill" style="width:82%"></div></div>
+            <span class="bar-value">72</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">调度 / CLI</span>
+            <div class="bar-track"><div class="bar-fill amber" style="width:30%"></div></div>
+            <span class="bar-value">26</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Streamlit 界面</span>
+            <div class="bar-track"><div class="bar-fill indigo" style="width:26%"></div></div>
+            <span class="bar-value">23</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">独立验收 E2E</span>
+            <div class="bar-track"><div class="bar-fill rose" style="width:25%"></div></div>
+            <span class="bar-value">22</span>
+          </div>
+        </div>
+        <div class="checks" style="margin-top:3.4mm;">
+          <div class="check"><span class="ck">✓</span><span><strong>全部离线：</strong>本地 Mock OpenAI、三个 Webhook 与假 SMTP；不访问真实外网、不写项目数据库。</span></div>
+          <div class="check"><span class="ck">✓</span><span><strong>临时隔离：</strong>临时 DB / YAML / .env / 日志；独立 E2E 还用指纹守卫确认项目数据未被改动。</span></div>
+          <div class="check"><span class="ck">✓</span><span><strong>覆盖失败：</strong>超时、429、401、500、404、连接失败、选择器失效、空正文、非法 YAML、渠道错误码、并发锁、XSS。</span></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="margin-bottom:1.8mm;">TEST FILES / 用例分布</div>
+        <div class="table-wrap">
+          <table class="t compact">
+            <thead>
+              <tr><th style="width:59%;">测试文件</th><th style="width:22%;">用例</th><th style="width:19%;">重心</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">test_config.py</td><td>28</td><td>配置</td></tr>
+              <tr><td class="mono">test_fetcher.py</td><td>40</td><td>抓取</td></tr>
+              <tr><td class="mono">test_parser.py</td><td>18</td><td>解析</td></tr>
+              <tr><td class="mono">test_storage.py + fresh</td><td>14</td><td>存储 ×2</td></tr>
+              <tr><td class="mono">test_summarizer.py</td><td>25</td><td>摘要</td></tr>
+              <tr><td class="mono">test_notifier.py</td><td>35</td><td>推送</td></tr>
+              <tr><td class="mono">test_scheduler.py</td><td>18</td><td>编排</td></tr>
+              <tr><td class="mono">test_main.py</td><td>8</td><td>CLI</td></tr>
+              <tr><td class="mono">test_app.py</td><td>23</td><td>界面</td></tr>
+              <tr><td class="mono">test_e2e_acceptance.py</td><td>22</td><td>独立验收</td></tr>
+              <tr style="background:#f7fbfb;"><td><strong>合计（含 22 E2E）</strong></td><td><strong>231</strong></td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout" style="margin-top:3.2mm;">
+          <strong>为什么不是只写端到端？</strong>模块测试定位单一职责，集成测试证明拼接，独立 E2E 证明真实链路，
+          真实冒烟证明 Windows 环境；四层证据互相补充。
+        </div>
+      </div>
+    </div>
+
+    <div class="eyebrow" style="margin:4.2mm 0 2mm;">FAILURE MODES / 不只测 happy path</div>
+    <div class="pills">
+      <span class="pill rose">404 快速失败</span>
+      <span class="pill">超时重试</span>
+      <span class="pill">429 / Retry-After</span>
+      <span class="pill">401 不重试</span>
+      <span class="pill">500 后降级</span>
+      <span class="pill">连接失败</span>
+      <span class="pill amber">选择器失效</span>
+      <span class="pill amber">空正文 → skipped</span>
+      <span class="pill amber">非法 YAML</span>
+      <span class="pill indigo">渠道业务码失败</span>
+      <span class="pill indigo">并发唯一约束</span>
+      <span class="pill teal">XSS 纯文本</span>
+    </div>
+
+    <div class="cols" style="grid-template-columns:1.04fr 0.96fr; gap:6mm; margin-top:2.6mm;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:1.8mm;">REPRODUCE / 复现命令</div>
+        <div class="code">$ python -m pytest -q
+231 passed in 38.85s
+$ python -m pytest tests/test_e2e_acceptance.py -q
+22 passed in 15.01s</div>
+      </div>
+      <div class="card dark" style="padding:3.4mm 4mm;">
+        <div class="eyebrow" style="color:#5eead4; margin-bottom:2mm;">WHY IT MATTERS / 为什么可信</div>
+        <div style="font-family:var(--serif); font-size:12.2pt; line-height:1.72; color:#f3fbfa;">
+          测试不是为了证明没有 bug，<br>而是让每一种已知失败都有确定的反应。
+        </div>
+        <div class="tiny" style="margin-top:2.4mm; color:#9eb9bd;">
+          全部离线、可复现；每条结论都对应测试或验收记录。
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.13 验收与问题闭环
+     ========================================================================== -->
+<section class="page" id="p13" data-page="13" data-section="09 / ACCEPTANCE &amp; INCIDENTS">
+  <div class="shell">
+    <div class="kicker">09 / ACCEPTANCE &amp; INCIDENTS</div>
+    <h1 class="title">真实验收与问题闭环</h1>
+    <p class="lead">
+      作者测试全绿不等于可交付。独立 verifier 用另一套 <strong>22 个 E2E</strong> 与静态审查补盲，
+      把发现的问题修到复验通过，也把“未验证”的边界明确写出来。
+    </p>
+
+    <div class="cols" style="grid-template-columns:1.15fr 0.85fr; gap:6mm;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:1.8mm;">REAL SMOKE / 真实环境结果</div>
+        <div class="table-wrap">
+          <table class="t compact">
+            <thead>
+              <tr><th style="width:32%;">验收项</th><th>实测结果</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="mono">main.py --once</span></td><td>verifier 临时副本：exit 0 / 32.7s；3/3 目标入库；无 .env → 降级摘要、四渠道 skipped；无 Traceback</td></tr>
+              <tr><td>真实第二轮（lead）</td><td>2 个 duplicate；1 个页面变化 → 新增 1 条；四渠道 skipped（无 .env，未真实推送）</td></tr>
+              <tr><td>Streamlit 真实启动</td><td>HTTP 200；目标 3 行、历史 4 行；无 Traceback；console/page error 0</td></tr>
+              <tr><td>依赖安装</td><td><span class="mono">pip install -r requirements.txt</span> exit 0，已装版本均满足</td></tr>
+              <tr><td>自动化测试</td><td><span class="mono">231 passed in 38.85s</span>；0 failed / skipped</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tiny" style="margin-top:1.8mm; line-height:1.55;">
+      真实抓取用 3 个公开页面（验收时点均可访问）；第一行为 verifier 临时副本，第二行为 lead 真实运行记录，均无 <span class="mono">.env</span>。
+        </div>
+      </div>
+      <div>
+        <div class="card dark" style="padding:4mm 4.4mm;">
+          <div class="eyebrow" style="color:#5eead4; margin-bottom:2mm;">VERDICT / 验收结论</div>
+          <div style="display:flex; gap:5mm; align-items:baseline; margin-bottom:2mm;">
+            <div><div class="mono" style="font-size:25pt; line-height:1; color:#fff;">0</div><div class="tiny" style="color:#9db9be;">P0 / P1</div></div>
+            <div><div class="mono" style="font-size:25pt; line-height:1; color:#fcd34d;">2</div><div class="tiny" style="color:#9db9be;">P2 发现</div></div>
+            <div><div class="mono" style="font-size:25pt; line-height:1; color:#5eead4;">2</div><div class="tiny" style="color:#9db9be;">已修复复验</div></div>
+          </div>
+          <p class="small" style="margin-bottom:0;">
+            结论：<strong>可交付</strong>。独立验收同时覆盖代码审查、并发探针、真实网络、Streamlit 与文档一致性。
+          </p>
+        </div>
+        <div class="callout rose" style="margin-top:3mm;">
+          <strong>诚实边界：</strong>项目没有真实 <span class="code-inline">.env</span> / 密钥，因此<strong>没有真实调用大模型、没有真实发送任何渠道消息</strong>。
+          这些链路用本地 Mock HTTP + 假 SMTP 做等价验证；真实送达需要你填入自己的密钥后执行。
+        </div>
+      </div>
+    </div>
+
+    <div class="eyebrow" style="margin:4.4mm 0 2mm;">TWO P2 / 独立验收抓出的问题</div>
+    <div class="cols g2" style="gap:4.4mm;">
+      <div class="card" style="border-left:1mm solid var(--amber); background:#fffdf8;">
+        <div class="card-title"><span class="dot" style="background:var(--amber);"></span>P2-1 · 依赖下限与 API 不匹配</div>
+        <dl class="mini-kv" style="grid-template-columns:15mm 1fr; font-size:7.7pt; line-height:1.52; gap:1.4mm 2.2mm;">
+          <dt>发现</dt><dd><span class="code-inline">requirements</span> 写 <span class="code-inline">streamlit&gt;=1.49</span>，但历史表用了 <span class="code-inline">LinkColumn(alignment=...)</span>，该参数 1.56 才引入。</dd>
+          <dt>修复</dt><dd>改为 <span class="code-inline">streamlit&gt;=1.56</span>，同步 README；保留 <span class="code-inline">alignment</span> 而非降级兼容。</dd>
+          <dt>复验</dt><dd>依赖安装 exit 0；AppTest 历史表与真实浏览器 4 条历史均正常。无遗留。</dd>
+        </dl>
+      </div>
+      <div class="card" style="border-left:1mm solid var(--amber); background:#fffdf8;">
+        <div class="card-title"><span class="dot" style="background:var(--amber);"></span>P2-2 · 全新数据库并发初始化锁</div>
+        <dl class="mini-kv" style="grid-template-columns:15mm 1fr; font-size:7.7pt; line-height:1.52; gap:1.4mm 2.2mm;">
+          <dt>发现</dt><dd>全新库 8 线程同时首次写入，约 4/12 轮抛 <span class="code-inline">database is locked</span>；根因是 WAL 切换不遵循 <span class="code-inline">busy_timeout</span>。</dd>
+            <dt>修复</dt><dd><span class="code-inline">_INIT_LOCK</span> 串行化初始化；<span class="code-inline">_enable_wal()</span> 最多尝试 6 次（5 次重试）后降级告警，不让任务因 WAL 切换失败而失败。</dd>
+          <dt>复验</dt><dd>8 线程 × 12 轮、4 进程 × 10 轮均 0 失败且每轮仅 1 条；外部长事务仍按 SQLite 语义等待超时。</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="eyebrow" style="margin:4.2mm 0 2mm;">PROCESS / 问题闭环</div>
+    <div class="hflow">
+      <div class="hnode"><b>基线测试</b><span>206 tests<br>作者自测全绿</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>独立验收</b><span>22 E2E + 审查<br>发现 2 个 P2</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>修复</b><span>版本下限 / WAL 锁<br>+ 3 个回归</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>复验</b><span>231 tests<br>并发探针 0 失败</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>真实冒烟</b><span>3/3 抓取<br>Streamlit 200</span></div>
+    </div>
+<div class="tiny" style="margin-top:2mm; line-height:1.55;">
+交付前已清理运行数据库与日志；<span class="mono">.env</span> 不包含在交付中，首次运行自动重建；截图与验收报告保留。
+</div>
+<div class="tiny" style="margin-top:1.4mm; line-height:1.55;">
+  证据台账：真实抓取 / Streamlit = 验收时点真实运行（verifier 临时副本 + lead 记录）；四渠道 / 模型 = 本地 Mock 等价验证；真实送达 / 真实模型调用 = 需用户填 <span class="mono">.env</span> 后验证。
+</div>
+
+    <div class="quote small" style="margin-top:4mm;">
+      <span class="mark">“</span>验收不是形式：它让“已修复”有证据，也让“未验证”被明确写出来。
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.14 运行与配置
+     ========================================================================== -->
+<section class="page" id="p14" data-page="14" data-section="10 / RUN &amp; CONFIGURE">
+  <div class="shell">
+    <div class="kicker">10 / RUN &amp; CONFIGURE</div>
+    <h1 class="title">五分钟，把这个项目跑起来</h1>
+    <p class="lead">
+      项目默认使用全局 Python 3.13，不需要虚拟环境。没有密钥也能先体验“抓取 + 降级摘要 + 入库”；
+      <strong>真实 AI 与推送需要填写 .env。</strong>
+    </p>
+
+    <div class="cols" style="grid-template-columns:1.05fr 0.95fr; gap:7mm;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2mm;">START / 五步启动</div>
+        <div class="code-label"><span>PowerShell · project root</span><span class="dots"><i></i><i></i><i></i></span></div>
+        <div class="code"><span class="c"># 1. 安装依赖（全局环境）</span>
+python -m pip install -r requirements.txt
+
+<span class="c"># 2. 复制模板并填写真实密钥</span>
+Copy-Item .env.example .env
+
+<span class="c"># 3. 自检：配置 / 目标 / 数据库</span>
+python main.py --check
+
+<span class="c"># 4. 立即跑一轮（先不填渠道也能跑）</span>
+python main.py --once
+
+<span class="c"># 5. 常驻调度与管理界面（两个终端）</span>
+python main.py
+streamlit run app.py</div>
+        <div class="tiny" style="margin-top:2mm; line-height:1.6;">
+          首次运行会自动创建 <span class="mono">data/monitor.db</span> 与 <span class="mono">logs/monitor.log</span>；
+          不填 <span class="mono">.env</span> 时使用降级摘要并只入库。按题目约束使用全局环境；生产项目建议独立 venv 与版本锁定。
+        </div>
+
+        <div class="callout" style="margin-top:3.4mm;">
+          <strong>交付状态：</strong>本仓库不包含 <span class="mono">.env</span>、真实密钥、运行数据库与日志；
+          验收时的数据已清理，首次运行会重新生成。截图与验收报告保留在 <span class="mono">docs/</span>。
+        </div>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="margin-bottom:2mm;">MINIMUM .env / 最小配置</div>
+        <div class="card teal" style="padding:3.2mm 3.6mm;">
+          <div class="msg" style="font-family:var(--mono); font-size:7.3pt; line-height:1.7; color:#164f4a;">
+            LLM_BASE_URL=https://api.deepseek.com/v1<br>
+            LLM_API_KEY=&lt;你的 API Key&gt;<br>
+            LLM_MODEL=deepseek-chat<br>
+            <span style="color:#6c8c88;"># 任选一个推送渠道</span><br>
+            WECHAT_WORK_WEBHOOK=&lt;群机器人 Webhook&gt;
+          </div>
+        </div>
+        <div class="tiny" style="margin-top:1.6mm; line-height:1.55;">
+          推送渠道也可选 <span class="mono">email</span>、<span class="mono">serverchan</span> 或 <span class="mono">pushplus</span>；
+          只保留要启用的渠道，其余占位行请清空；未配置的渠道会被跳过，不影响其他渠道。
+        </div>
+
+        <div class="eyebrow" style="margin:3.6mm 0 2mm;">COMMON PITFALLS / 常见坑</div>
+        <div class="checks">
+          <div class="check"><span class="ck">!</span><span><strong>Streamlit 版本：</strong>需要 <span class="code-inline">&gt;=1.56</span>；旧版本会在历史表列配置处报类型错误。</span></div>
+          <div class="check"><span class="ck">!</span><span><strong>邮件授权码：</strong>SMTP_PASSWORD 填授权码，不是邮箱登录密码；465 用 SSL，587 用 STARTTLS。</span></div>
+          <div class="check"><span class="ck">!</span><span><strong>目标修改：</strong>页面或 YAML 修改后，常驻 main.py 需重启；页面手动抓取不需要。</span></div>
+          <div class="check"><span class="ck">!</span><span><strong>退出码：</strong>配置级错误返回 1；单目标失败仍返回 0 并记录在结果与日志中。</span></div>
+          <div class="check"><span class="ck">!</span><span><strong>网络波动：</strong>python.org 可能较慢；可调 HTTP_TIMEOUT、间隔或更换目标。</span></div>
+          <div class="check"><span class="ck">!</span><span><strong>未使用渠道：</strong>非空占位会被视为已配置并尝试投递；请清空不用的渠道行。</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="eyebrow" style="margin:5mm 0 2mm;">VERIFY PATH / 建议的验证顺序</div>
+    <div class="hflow">
+      <div class="hnode"><b>01 自检</b><span>--check<br>配置 / 目标 / DB</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>02 单轮</b><span>--once<br>抓取 / 入库</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>03 界面</b><span>streamlit run<br>历史 / 目标</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>04 真实渠道</b><span>填 .env 后<br>验证送达</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>05 常驻</b><span>python main.py<br>按间隔运行</span></div>
+    </div>
+
+    <div class="eyebrow" style="margin:4.6mm 0 2mm;">FIRST RUN / 三种可预期的结果</div>
+    <div class="cols g3" style="gap:3mm;">
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>未配置 .env</div>
+        <p class="small">目标可访问时（验收时点 3/3）仍可抓取入库；摘要走降级；四渠道 skipped；日志提示配置缺失。</p>
+      </div>
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>填写 .env 后</div>
+        <p class="small">模型生成摘要、渠道开始投递；若模型或渠道失败，仍按降级与隔离策略继续。</p>
+      </div>
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>配置错误</div>
+        <p class="small">配置级问题给出中文提示并返回 1；单目标失败仍返回 0、写入日志与结果。</p>
+      </div>
+    </div>
+
+    <div class="quote small" style="margin-top:4.2mm;">
+      <span class="mark">“</span>真实密钥是唯一不能替你完成的一步；其余链路，都可以先在本地被验证。
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.15 面试讲解：3 分钟故事
+     ========================================================================== -->
+<section class="page" id="p15" data-page="15" data-section="11 / TELL THE STORY">
+  <div class="shell">
+    <div class="kicker">11 / TELL THE STORY</div>
+    <h1 class="title">把项目讲成一个 3 分钟的故事</h1>
+    <p class="lead">
+      面试官不关心你用了多少库，而在意你如何定义问题、做取舍、验证结果。
+      <br>按<strong>问题、方案、亮点、反思</strong>四步讲，比按目录背诵更有说服力。
+    </p>
+
+    <div class="cols" style="grid-template-columns:1.12fr 0.88fr; gap:7mm;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2mm;">3-MINUTE SCRIPT / 讲解脚本</div>
+        <div class="talk">
+          <div class="t-item">
+            <div class="t-time">0:00–0:30</div>
+            <div class="t-body">
+              <b>问题：为什么做？</b>
+              <p>“我会关注招聘、新闻和消费信息，但人工刷新很费时，而且<em>绝大多数内容没有变化</em>。我想做一个工具：只在真正变化时，给我一份能读的中文摘要，并推到我常用的渠道。”</p>
+            </div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">0:30–1:10</div>
+            <div class="t-body">
+              <b>方案：怎么搭？</b>
+              <p>“整体是一条六阶段流水线：<em>抓取 → 解析 → 哈希去重 → AI 摘要 → 入库 → 推送</em>。目标在 YAML，密钥在 .env；APScheduler 负责常驻调度，Streamlit 负责看和操作。”</p>
+            </div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">1:10–2:20</div>
+            <div class="t-body">
+              <b>亮点：三个取舍 + 一个真实 bug</b>
+              <p>“第一，<em>哈希先去重再调模型</em>，顺序重复不再调用模型；第二，<em>模型失败用正文前 200 字降级</em>，流程不中断；第三，<em>每个渠道、每个目标都是独立失败域</em>。我还处理了一个并发 bug：全新数据库首次切换 WAL 会偶发 <em>database is locked</em>，我加了初始化锁、WAL 重试降级，并用多线程/多进程复验。”</p>
+            </div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">2:20–3:00</div>
+            <div class="t-body">
+              <b>结果与反思：怎么证明？</b>
+              <p>“最终 <em>231 个离线测试</em>（含 22 个独立 E2E）；3 个真实网页抓取成功，Streamlit 启动正常；独立验收发现的 2 个 P2 都修复复验。局限是真实第三方推送和真实模型需要密钥，当前用本地 Mock 等价验证；JS 渲染页面和推送补发还可以继续做。”</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card dark" style="padding:4mm 4.2mm;">
+          <div class="eyebrow" style="color:#5eead4; margin-bottom:2mm;">30-SECOND VERSION / 电梯版</div>
+          <div style="font-family:var(--serif); font-size:12.4pt; line-height:1.78; color:#f4fbfa;">
+            “我做了一个网页监控 + AI 摘要推送系统：先哈希去重，再调用模型，模型失败可降级，单渠道失败不影响其他渠道；用 231 个离线测试和独立验收证明它可靠。”
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:3.4mm; background:#ffffff;">
+          <div class="card-title"><span class="dot"></span>STAR 速记</div>
+          <dl class="mini-kv" style="grid-template-columns:12mm 1fr; font-size:7.7pt; line-height:1.5; gap:1.5mm 2mm;">
+            <dt>S</dt><dd>多站点变化靠人工刷新，重复噪声多。</dd>
+            <dt>T</dt><dd>只对变化内容生成中文摘要并多渠道推送。</dd>
+            <dt>A</dt><dd>六阶段流水线 + 哈希唯一约束 + 失败降级 + 渠道隔离 + 独立验收。</dd>
+            <dt>R</dt><dd>231 tests（含 22 E2E）；真实抓取 3/3；2 个 P2 修复复验。</dd>
+          </dl>
+        </div>
+
+        <div class="card amber" style="margin-top:3.4mm;">
+          <div class="card-title"><span class="dot"></span>讲述原则</div>
+          <div class="checks" style="gap:1.4mm;">
+            <div class="check"><span class="ck" style="background:#fff; color:var(--amber);">1</span><span>先讲<strong>问题和取舍</strong>，再讲用了什么库。</span></div>
+            <div class="check"><span class="ck" style="background:#fff; color:var(--amber);">2</span><span>数字要具体：<strong>231（含 22 E2E）/ 3/3 / P2×2</strong>。</span></div>
+            <div class="check"><span class="ck" style="background:#fff; color:var(--amber);">3</span><span>主动说<strong>边界</strong>：真实推送未发生，Mock 等价验证。</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="eyebrow" style="margin:4.6mm 0 2mm;">DEMO PATH / 如果面试官说“演示一下”</div>
+    <div class="hflow">
+      <div class="hnode"><b>01 打开界面</b><span>streamlit run app.py<br>系统状态 / 指标</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>02 手动抓取</b><span>选目标 → 开始抓取<br>结果卡片</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>03 查看历史</b><span>筛选目标<br>标题 / 摘要 / 链接</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>04 目标管理</b><span>暂停 / 新增<br>YAML 原子写</span></div>
+      <div class="harrow">→</div>
+      <div class="hnode"><b>05 CLI 兜底</b><span>--once / --check<br>去重与日志</span></div>
+    </div>
+    <div class="tiny" style="margin-top:2mm; line-height:1.55;">
+      没有 <span class="mono">.env</span> 时明确说明当前是降级态；不要伪造真实推送。演示的目标是让对方看到“链路、状态与边界”。
+    </div>
+
+    <div class="quote small" style="margin-top:4mm;">
+      <span class="mark">“</span>面试不是证明你什么都会，而是证明你能把一件事做透。
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     P.16 高频追问与下一步
+     ========================================================================== -->
+<section class="page" id="p16" data-page="16" data-section="11 / Q&amp;A &amp; NEXT">
+  <div class="shell">
+    <div class="kicker">11 / Q&amp;A &amp; NEXT</div>
+    <h1 class="title">高频追问，与下一步</h1>
+    <p class="lead">
+      好的回答不是背结论，而是把<strong>约束、取舍与验证</strong>讲清楚。下面每个问题，都能在项目代码与测试中找到对应证据。
+    </p>
+
+    <div class="q-grid">
+      <div class="qa">
+        <div class="q"><span class="qn">Q1</span>为什么先哈希再调用模型？</div>
+        <p class="a">已处理过的内容没有摘要价值：顺序重复在第 3 步结束，<strong>不再调用模型，也不产生延迟与重复推送</strong>；哈希基于规范化后的 title + content，空白差异不会误判。</p>
+      </div>
+      <div class="qa">
+        <div class="q"><span class="qn">Q2</span>并发下如何保证只推一次？</div>
+        <p class="a"><code>is_seen</code> 快速判断，<code>UNIQUE(url, content_hash)</code> 最终兜底；<code>save_record</code> 冲突返回 <code>None</code>，只有拿到 <code>record_id</code> 的线程才推送。并发首轮可能各自调用模型，但只保证 1 条入库、1 次推送；6 线程测试已验证。</p>
+      </div>
+      <div class="qa">
+        <div class="q"><span class="qn">Q3</span>为什么 404 不重试、401 也不重试？</div>
+        <p class="a">它们都是确定性错误，重试只会浪费时间与配额。只重试超时、连接、429、5xx 等瞬时错误；401 在模型侧只请求一次就降级，在抓取侧 404 只请求一次就失败。</p>
+      </div>
+      <div class="qa">
+        <div class="q"><span class="qn">Q4</span>SQLite 能扛住并发吗？</div>
+        <p class="a">单机场景下可以：WAL + <code>busy_timeout</code> + 短事务 + 唯一约束。全新库并发初始化曾出现 <code>database is locked</code>，已用初始化锁 + WAL 重试/降级修复并独立复验；长事务仍遵循 SQLite 锁语义。</p>
+      </div>
+      <div class="qa">
+        <div class="q"><span class="qn">Q5</span>推送失败会不会丢内容？</div>
+        <p class="a">不会。入库发生在推送之前；推送失败只影响渠道状态，不抹掉记录。代价是当前不会自动补发——<strong>Outbox + 幂等补发</strong>是下一步。</p>
+      </div>
+      <div class="qa">
+        <div class="q"><span class="qn">Q6</span>为什么不用 Playwright？</div>
+        <p class="a">当前目标以服务端渲染为主，requests + BeautifulSoup 更轻、更透明、更易做确定性测试。代价是不执行 JS；需要时增加浏览器适配层，而不是让所有路径都背上浏览器成本。</p>
+      </div>
+      <div class="qa">
+        <div class="q"><span class="qn">Q7</span>没有真实密钥，如何证明能跑？</div>
+        <p class="a">本地 Mock OpenAI / 三个 Webhook + 假 SMTP + 临时数据库，覆盖真实业务模块；其中 22 个独立 E2E，另有真实网络抓取与真实 Streamlit 启动冒烟。真实送达与模型输出需填 <code>.env</code> 后验证。</p>
+      </div>
+      <div class="qa">
+        <div class="q"><span class="qn">Q8</span>项目最大的不足是什么？</div>
+        <p class="a">投递可靠性（失败不自动补发）、JS 渲染页面、单机 SQLite、多进程长期压测与真实厂商兼容性。已经能跑，但距离“生产级平台”还有明确的扩展路径。</p>
+      </div>
+    </div>
+
+    <div class="callout amber" style="margin-top:2.4mm;">
+      <strong>再补三个常被追问的问题：</strong>
+      噪声/误报——整页正文对广告、时间戳、推荐位敏感，优先缩窄 <span class="code-inline">content_selector</span>，哈希不做语义 diff；
+      反爬/合规——遵守 robots 与站点条款，合理间隔与真实 UA，不绕过访问控制；
+      为什么自建——相比现成监控/RSS，重点是 AI 摘要、失败降级与可验证的工程闭环。
+    </div>
+
+    <div class="eyebrow" style="margin:2.8mm 0 2mm;">NEXT / 如果继续做</div>
+    <div class="cols g4" style="gap:3mm;">
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>Outbox 补发</div>
+        <p class="small">按 <span class="code-inline">(record_id, channel)</span> 记录投递状态，失败可幂等重试。</p>
+      </div>
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>浏览器适配层</div>
+        <p class="small">为 JS 渲染页面增加 Playwright 抓取，保持现有静态抓取路径不变。</p>
+      </div>
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>多机与数据库</div>
+        <p class="small">PostgreSQL + 分布式锁/任务协调，支持多实例与更高并发。</p>
+      </div>
+      <div class="card dense">
+        <div class="card-title"><span class="dot"></span>可观测性与热加载</div>
+        <p class="small">运行指标、告警、日志检索；目标配置热更新，无需重启。</p>
+      </div>
+    </div>
+
+    <div class="dark-band">
+      <div class="db-kicker">ONE MORE THING / 一句话收束</div>
+      <div class="db-quote">把变化变成可读信息，<br>并让每一次失败都有退路。</div>
+      <div class="db-foot">
+        <span>WEB MONITOR × AI · 项目讲解</span>
+        <span>231 TESTS · 4 CHANNELS · 2026.12</span>
+      </div>
+      <div class="tiny" style="margin-top:2mm; color:#8ca8ad;">
+        交付物：源码 · 231 项测试 · README · 验收报告 · 项目讲解 PDF
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PAGES-END ===== -->
+
+<script>
+  /* 自动注入页眉、页脚与页码，保证 16 页版式统一。 */
+  (function () {
+    var pages = Array.prototype.slice.call(document.querySelectorAll('.page'));
+    var total = pages.length;
+    pages.forEach(function (page) {
+      if (page.classList.contains('no-chrome')) return;
+      var pageNo = page.getAttribute('data-page') || '';
+      var section = page.getAttribute('data-section') || '';
+      var header = document.createElement('div');
+      header.className = 'page-header';
+      header.innerHTML =
+        '<div class="brand"><span class="brand-mark">W</span><span>WEB MONITOR <span style="opacity:.4">×</span> AI</span></div>' +
+        '<div class="runhead">' + section + '</div>';
+      var footer = document.createElement('div');
+      footer.className = 'page-footer';
+      footer.innerHTML =
+        '<div class="foot-brand">WEB MONITOR + AI SUMMARY · PROJECT GUIDE</div>' +
+        '<div class="pagenum"><b>' + pageNo + '</b> / ' + String(total).padStart(2, '0') + '</div>';
+      page.appendChild(header);
+      page.appendChild(footer);
+    });
+  })();
+</script>
+</body>
+</html>

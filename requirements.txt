@@ -1,0 +1,21 @@
+# Web 抓取与解析
+requests>=2.32
+beautifulsoup4>=4.12
+lxml>=5.2
+
+# 定时调度（BlockingScheduler 属于 APScheduler 3.x）
+APScheduler>=3.10,<4
+
+# OpenAI 兼容接口
+openai>=1.40
+
+# 配置与数据
+python-dotenv>=1.0
+PyYAML>=6.0
+
+# 管理界面与表格展示（页面使用 width="stretch"、LinkColumn alignment 等较新参数）
+streamlit>=1.56
+pandas>=2.2
+
+# 自动化测试
+pytest>=8.0

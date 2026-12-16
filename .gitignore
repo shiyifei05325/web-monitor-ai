@@ -1,0 +1,33 @@
+# 密钥与本地环境
+.env
+.env.*
+!.env.example
+
+# SQLite 数据库及其 WAL / SHM 临时文件
+data/*.db
+data/*.db-*
+
+# 日志
+logs/
+*.log
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# 虚拟环境（项目默认使用全局 Python，仍保留忽略规则以防误提交）
+.venv/
+venv/
+env/
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

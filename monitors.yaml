@@ -1,0 +1,51 @@
+# 监控目标配置
+# 字段说明：
+#   name              目标名称，必须唯一
+#   url               要监控的网页地址（http/https）
+#   title_selector    标题区域的 CSS 选择器，留空时使用 <title> 标签
+#   content_selector  正文区域的 CSS 选择器，留空时提取 <body> 文本
+#   interval_minutes  抓取间隔（分钟），支持小数
+#   enabled           是否参与常驻定时调度
+#   notify            推送渠道列表；省略表示所有已配置渠道，[] 表示只入库不推送
+#   headers           可选，自定义请求头（键值对）
+#
+# 以下三个示例分别对应“招聘信息 / 新闻 / 商品与消费信息”，均使用公开页面。
+# 页面结构可能随站点改版变化：若日志提示选择器未命中，请用浏览器开发者工具
+# 重新确认选择器，或把选择器留空回退到整页正文。
+
+targets:
+  - name: Python 官方招聘
+    url: https://www.python.org/jobs/
+    title_selector: h1
+    content_selector: .list-recent-jobs
+    interval_minutes: 360
+    enabled: true
+    notify:
+      - email
+      - wechat_work
+      - serverchan
+      - pushplus
+
+  - name: 中国新闻网滚动新闻
+    url: https://www.chinanews.com.cn/scroll-news/news1.html
+    title_selector: title
+    content_selector: .content_list
+    interval_minutes: 15
+    enabled: true
+    notify:
+      - email
+      - wechat_work
+      - serverchan
+      - pushplus
+
+  - name: 什么值得买消费精选
+    url: https://www.smzdm.com/
+    title_selector: h1
+    content_selector: .feed-list
+    interval_minutes: 60
+    enabled: true
+    notify:
+      - email
+      - wechat_work
+      - serverchan
+      - pushplus

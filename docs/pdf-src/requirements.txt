@@ -1,0 +1,6 @@
+# 仅为重新生成项目讲解 PDF 所需，不属于项目运行时依赖。
+# 构建脚本使用系统 Microsoft Edge 渲染，无需安装 Playwright 浏览器。
+playwright>=1.40
+pymupdf>=1.24
+# 可选：用于 --preview 生成缩略图拼版
+Pillow>=10
