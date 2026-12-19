@@ -1,5 +1,11 @@
 # 网页监控 + AI 摘要推送
 
+[![CI](https://github.com/shiyifei05325/web-monitor-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/shiyifei05325/web-monitor-ai/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Tests](https://img.shields.io/badge/tests-231%20passed-brightgreen)](#测试与验证)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[English](README.en.md) | 简体中文
+
 > Python 3.13 · Windows · SQLite · APScheduler · OpenAI 兼容接口 · Streamlit
 
 一个可直接运行的“网页监控 → 内容去重 → AI 中文摘要 → 多渠道推送”项目：按目标配置 CSS 选择器抓取招聘、新闻、消费价格等页面，内容真正变化时才调用大模型生成摘要，并通过邮件、企业微信群机器人、Server酱或 PushPlus 推送，同时提供 Streamlit 管理界面。
@@ -78,7 +84,16 @@ web-monitor-ai/
 ├── requirements.txt           # 依赖（不锁死具体小版本）
 ├── .env.example               # 环境变量模板（含中文注释与示例值）
 ├── .gitignore                 # 忽略 .env、数据库、日志、缓存、虚拟环境
-├── README.md
+├── .gitattributes             # 统一行尾，声明二进制文件
+├── .editorconfig              # 统一编码与缩进
+├── README.md                  # 中文完整文档
+├── README.en.md               # 英文简介
+├── CHANGELOG.md               # 版本更新日志
+├── LICENSE                    # MIT 开源许可证
+├── .github/
+│   ├── workflows/ci.yml       # GitHub Actions CI：Windows + Python 3.13 运行全部测试
+│   ├── ISSUE_TEMPLATE/        # Bug 反馈 / 功能建议模板
+│   └── PULL_REQUEST_TEMPLATE.md
 ├── core/                      # 7 个模块
 │   ├── __init__.py
 │   ├── fetcher.py             # 网页抓取：重试、退避、超时、编码、大小上限
@@ -88,11 +103,13 @@ web-monitor-ai/
 │   ├── notifier.py            # 邮件 / 企业微信 / Server酱 / PushPlus
 │   └── scheduler.py           # 流水线编排、RunResult、APScheduler 封装
 ├── tests/                     # 单元测试、集成测试、独立验收测试、本地 Mock 服务
+│   ├── __init__.py
 │   ├── mock_services.py
 │   ├── test_config.py
 │   ├── test_fetcher.py
 │   ├── test_parser.py
 │   ├── test_storage.py
+│   ├── test_storage_fresh_init.py
 │   ├── test_summarizer.py
 │   ├── test_notifier.py
 │   ├── test_scheduler.py
@@ -475,6 +492,10 @@ python -m pytest -q
 python -m pytest tests/test_e2e_acceptance.py -q
 ```
 
+### 持续集成（CI）
+
+仓库通过 GitHub Actions 在每次 push / Pull Request 到 `main` 时自动执行：`windows-latest` runner + Python 3.13，安装 `requirements.txt` 依赖后运行 `python -m pytest -q`，覆盖全部 231 个离线测试（不访问真实外网、不需要任何密钥）。工作流定义见 [.github/workflows/ci.yml](.github/workflows/ci.yml)，运行记录见仓库的 [Actions](https://github.com/shiyifei05325/web-monitor-ai/actions) 页面。
+
 ### 已完成的真实环境验证
 
 以下为验收时在本机（Windows / Python 3.13.15 / 全局环境）实际执行的结果，不含真实第三方密钥：
@@ -574,3 +595,7 @@ python -m pytest tests/test_e2e_acceptance.py -q
 ---
 
 详细验收记录、测试命令、真实环境结果与逐项需求对照见 [docs/verification.md](docs/verification.md)。
+
+## 开源许可
+
+本项目基于 [MIT License](LICENSE) 开源。欢迎通过 Issue 反馈问题或提交 Pull Request 改进。
